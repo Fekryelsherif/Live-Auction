@@ -1,0 +1,34 @@
+{
+  "authHost": "http://127.0.0.1:8000",
+  "authEndpoint": "/broadcasting/auth",
+  "clients": [
+    {
+      "appId": "6e834d919cb96a71",
+      "key": "767880b745a04f153c260066b0455aab"
+    }
+  ],
+  "database": "sqlite",
+  "databaseConfig": {
+    "databasePath": "/database/echo.sqlite"
+  },
+  "devMode": true,
+  "host": null,
+  "port": "6001",
+  "protocol": "http",
+  "socketio": {},
+  "secureOptions": 67108864,
+  "sslCertPath": "",
+  "sslKeyPath": "",
+  "sslCertChainPath": "",
+  "sslPassphrase": "",
+  "subscribers": {
+    "http": true,
+    "redis": false
+  },
+  "apiOriginAllow": {
+    "allowCors": false,
+    "allowOrigin": "",
+    "allowMethods": "",
+    "allowHeaders": ""
+  }
+}

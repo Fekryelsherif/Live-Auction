@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Listeners;
+
+use App\Events\NewUserRegistered;
+use App\Models\Notification;
+use App\Models\Wallet;
+
+class CreateWallet
+{
+    /**
+     * Create the event listener.
+     */
+    public function __construct()
+    {
+        //
+    }
+
+    /**
+     * Handle the event.
+     */
+    public function handle(NewUserRegistered $event): void
+    {
+        Wallet::create([
+            'user_id' => $event->user->id
+        ]);
+
+        Notification::create([
+            'user_id'=>$event->user->id,
+            'type'=>'wallet',
+            'message'=>'تم إنشاء محفظة لك بنجاح',
+        ]);
+    }
+}
