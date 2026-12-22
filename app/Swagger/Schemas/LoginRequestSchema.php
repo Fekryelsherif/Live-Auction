@@ -13,12 +13,12 @@ namespace App\Swagger\Schemas;
 class LoginRequestSchema
 {
     /**
-     * @OA\Property(property="email", type="string", format="email", example="user@example.com")
+     * @OA\Property(property="email", type="string", format="email", example="demo1@example.test")
      */
     public $email;
 
     /**
-     * @OA\Property(property="password", type="string", format="password", example="password123")
+     * @OA\Property(property="password", type="string", format="password", example="ChangeMe@123")
      */
     public $password;
 }

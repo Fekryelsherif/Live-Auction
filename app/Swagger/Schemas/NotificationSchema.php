@@ -38,17 +38,17 @@ class NotificationSchema
     public $data;
 
     /**
-     * @OA\Property(property="read_at", type="string", format="date-time", example="2024-01-01 12:00:00", nullable=true)
+     * @OA\Property(property="read_at", type="string", format="date-time", example="2026-12-22 12:00:00", nullable=true)
      */
     public $read_at;
 
     /**
-     * @OA\Property(property="created_at", type="string", format="date-time", example="2024-01-01 12:00:00")
+     * @OA\Property(property="created_at", type="string", format="date-time", example="2026-12-22 12:00:00")
      */
     public $created_at;
 
     /**
-     * @OA\Property(property="updated_at", type="string", format="date-time", example="2024-01-01 12:00:00")
+     * @OA\Property(property="updated_at", type="string", format="date-time", example="2026-12-22 12:00:00")
      */
     public $updated_at;
 }

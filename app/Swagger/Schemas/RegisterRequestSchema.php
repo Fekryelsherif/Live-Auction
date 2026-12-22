@@ -28,17 +28,17 @@ class RegisterRequestSchema
     public $phone;
 
     /**
-     * @OA\Property(property="email", type="string", format="email", example="user@example.com")
+     * @OA\Property(property="email", type="string", format="email", example="demo1@example.test")
      */
     public $email;
 
     /**
-     * @OA\Property(property="password", type="password", format="password", example="password123")
+     * @OA\Property(property="password", type="password", format="password", example="ChangeMe@123")
      */
     public $password;
 
     /**
-     * @OA\Property(property="password_confirmation", type="password", format="password", example="password123")
+     * @OA\Property(property="password_confirmation", type="password", format="password", example="ChangeMe@123")
      */
     public $password_confirmation;
 

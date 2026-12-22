@@ -34,12 +34,12 @@ class AuctionSchema
    
 
     /**
-     * @OA\Property(property="start_time", type="string", format="date-time", example="2021-01-01 00:00:00", nullable=true)
+     * @OA\Property(property="start_time", type="string", format="date-time", example="2026-12-22 10:00:00", nullable=true)
      */
     public $start_time;
 
     /**
-     * @OA\Property(property="end_time", type="string", format="date-time", example="2021-01-01 00:00:00", nullable=true)
+     * @OA\Property(property="end_time", type="string", format="date-time", example="2026-12-22 10:00:00", nullable=true)
      */
     public $end_time;
 

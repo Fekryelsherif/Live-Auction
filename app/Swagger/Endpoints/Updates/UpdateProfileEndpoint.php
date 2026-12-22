@@ -30,8 +30,8 @@ class UpdateProfileEndpoint
      *                 @OA\Property(property="lname",         type="string", example="Fekry"),
      *                 @OA\Property(property="phone",         type="string", example="+20123456789"),
      *                 @OA\Property(property="address",       type="string", example="Cairo"),
-     *                 @OA\Property(property="password",      type="string", format="password", example="newpassword"),
-     *                 @OA\Property(property="password_confirmation", type="string", format="password", example="newpassword"),
+     *                 @OA\Property(property="password",      type="string", format="password", example="ChangeMe@456"),
+     *                 @OA\Property(property="password_confirmation", type="string", format="password", example="ChangeMe@456"),
      *                 @OA\Property(property="profile_image", type="string", format="binary", nullable=true),
      *             )
      *         )

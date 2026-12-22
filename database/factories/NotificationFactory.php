@@ -15,7 +15,7 @@ class NotificationFactory extends Factory
             'user_id' => \App\Models\User::factory(),
             'type' => $this->faker->randomElement(['auction_won', 'auction_lost', 'new_bid']),
             'message' => $this->faker->paragraph(),
-            'read' => null,
+            'read_at' => null,
         ];
     }
 }

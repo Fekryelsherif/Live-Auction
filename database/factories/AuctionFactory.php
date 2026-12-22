@@ -5,7 +5,6 @@ namespace Database\Factories;
 use App\Models\Auction;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Http\UploadedFile;
 
 class AuctionFactory extends Factory
 {
@@ -20,7 +19,12 @@ class AuctionFactory extends Factory
             'start_time' => now(),
             'end_time' => now()->addDays(3),
             'status' => 'pending',
-            'image' => UploadedFile::fake()->image('auction.jpg')->store('auctions', 'public'),            'created_by' => User::factory(),
+            'image' => null,
+            'current_price' => 100,
+            'entry_fee' => 25,
+            'payment_status' => 'pending',
+            'payment_deadline' => now()->addDays(10),
+            'created_by' => User::factory(),
         ];
     }
 }

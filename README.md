@@ -35,7 +35,7 @@ The project is API-only: there is no bundled frontend client, so it is designed 
 | Auth & Profile | Registration, login/logout, token refresh, profile view/update, password change |
 | Auctions | CRUD (admin), listing by state (active, upcoming, closed, reposted, paid), search, filtering/sorting, joining |
 | Bidding | Placing bids, listing auction bids, a user's bids and participated auctions |
-| Wallet | Wallet retrieval/creation/update/deletion and transaction history |
+| Wallet | Wallet retrieval/creation and transaction history; balances change only through recorded transactions |
 | Payments | Paymob deposits, wallet-to-wallet transfers, winner settlement, payment webhook |
 | Watchlist | Adding/removing auctions and listing watched auctions |
 | Notifications | Listing, unread filter, mark one/all as read, deletion |
@@ -110,7 +110,7 @@ php artisan serve
 
 The API is then available under `http://localhost:8000/api`, and the Swagger UI at `http://localhost:8000/api/documentation`.
 
-An admin seeder is included (`database/seeders/AdminSeeder.php`, run via `php artisan db:seed`). Review it and change the seeded credentials before using it anywhere beyond a throwaway local database. The entry-fee escrow flow also assumes the admin account's id matches `ADMIN_ID` (defaults to `1`).
+Seeders are environment-driven and idempotent. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` to create or update the platform admin and wallet. Set `DEMO_USER_1_EMAIL`/`DEMO_USER_1_PASSWORD` and `DEMO_USER_2_EMAIL`/`DEMO_USER_2_PASSWORD` to seed two demo bidders with wallets, active/upcoming/closed/reposted/paid auctions, participants, bids, watchlists, notifications, wallet transactions, and sample payments. No admin or demo password is stored in the codebase. The entry-fee escrow flow assumes the admin account's id matches `ADMIN_ID` (defaults to `1`, which is the admin on a fresh database when seeding runs in order).
 
 ### Docker
 
@@ -123,7 +123,7 @@ docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate
 ```
 
-Review the database credentials in the Compose file and align them with your `.env` before using it outside local development.
+Compose reads database settings from `.env`; set `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, and `DB_ROOT_PASSWORD` there and use `DB_HOST=mysql` for the app container. A root `Dockerfile` is also provided for a single-container Nginx + PHP-FPM deployment listening on port `8080` (for example Railway); runtime secrets and database settings must be supplied by the hosting platform.
 
 ### Scheduler
 
@@ -133,7 +133,7 @@ Auction closing and unpaid-auction handling depend on the Laravel scheduler. In 
 * * * * * cd /path/to/Live-Auction && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-For local development you can run `php artisan schedule:work` instead. Without the scheduler, expired auctions will not close and entry fees will not be refunded automatically.
+For local development you can run `php artisan schedule:work` instead. Without the scheduler, expired auctions will not close and entry fees will not be refunded automatically. On a sleeping free host the scheduler is not guaranteed to run every minute; commands are idempotent and catch up on the next run, but closing/refunds can be delayed until the service wakes.
 
 ## Environment Variables
 
@@ -146,11 +146,17 @@ Beyond the standard Laravel settings in `.env.example` (`APP_*`, `DB_*` for MySQ
 | `PAYMOB_CARD_INTEGRATION_ID` | Paymob integration id for card payments |
 | `PAYMOB_WALLET_INTEGRATION_ID` | Paymob integration id for mobile-wallet payments |
 | `PAYMOB_CARD_IFRAME_ID` | Paymob iframe id used to build the card payment URL |
+| `PAYMOB_HMAC_SECRET` | Secret used to verify Paymob transaction callbacks; webhooks are rejected when it is missing |
+| `PAYMOB_CURRENCY` | Expected callback currency (default `EGP`) |
 | `BROADCAST_DRIVER` | Set to `pusher` to enable real-time events (`.env.example` defaults to `log`) |
 | `PUSHER_APP_ID`, `PUSHER_APP_KEY`, `PUSHER_APP_SECRET`, `PUSHER_APP_CLUSTER` | Broadcaster credentials |
 | `PUSHER_HOST`, `PUSHER_PORT`, `PUSHER_SCHEME` | Broadcaster endpoint; point these at a self-hosted Pusher-compatible server if you run one |
 
-The Paymob variables are not present in `.env.example` and must be added manually. Deposit and winner-payment endpoints will not work without them; the rest of the API (auth, auctions, bidding, wallet reads, watchlist, notifications) runs without Paymob or broadcasting configured.
+All Paymob variables are listed in `.env.example` without real values. Deposit and winner-payment endpoints will not work without them; the rest of the API (auth, auctions, bidding, wallet reads, watchlist, notifications) runs without Paymob or broadcasting configured.
+
+### Paymob callback URL
+
+Configure Paymob's transaction processed callback to the current public HTTPS URL plus `/api/payments/webhook`. For local development, an ngrok tunnel can expose the local Laravel server for free callback testing; update the Paymob callback whenever the ngrok URL changes. For a deployed demo, use the deployment URL instead (for example the Railway domain) and do not depend on ngrok. The endpoint verifies Paymob's SHA-512 HMAC from the `hmac` query parameter, checks amount/currency/integration/order, and processes each completed transaction idempotently.
 
 ## Authentication
 
@@ -161,7 +167,7 @@ Authentication uses Laravel Sanctum bearer tokens:
 3. Send the token as `Authorization: Bearer <token>` on protected endpoints.
 4. `GET /api/auth/me` returns the current user, `POST /api/auth/refresh-token` revokes existing tokens and issues a new one, and `POST /api/auth/logout` deletes the current token.
 
-Authorization is role-based: only users with the `admin` role can create, update, or delete auctions and open the admin dashboard (enforced through policies). All auction, bidding, wallet, payment, watchlist, notification, and profile endpoints require authentication; the only public endpoints are register, login, and the Paymob webhook.
+Authorization is role-based: only users with the `admin` role can create, update, or delete auctions, manage customers, and open the admin dashboard (enforced through policies). All auction, bidding, wallet, payment, watchlist, notification, and profile endpoints require authentication; the only public endpoints are register, login, and the Paymob webhook.
 
 ## Main Endpoints
 
@@ -202,7 +208,7 @@ All paths are prefixed with `/api`. The full, annotated list is available in the
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | GET | `/wallet-get` | Current user's wallet |
-| POST / PUT / DELETE | `/wallet` | Create / update / delete wallet |
+| POST | `/wallet` | Create wallet if the user does not already have one |
 | GET | `/wallet/transactions` | Wallet transaction history |
 | POST | `/payments/deposit` | Start a Paymob deposit (card or wallet) |
 | POST | `/payments/transfer` | Transfer balance between wallets |
@@ -225,17 +231,15 @@ All paths are prefixed with `/api`. The full, annotated list is available in the
 
 ## Testing
 
-The repository contains feature and unit test files covering registration, auction creation and joining, bidding, wallet transfers, notifications, profile updates, admin user management, and the individual services (auction, bid, wallet, payment, Paymob, leaderboard, analytics, user stats, watchlist, notification, profile). A full-flow integration test under `tests/Integration` walks through joining, bidding, closing, and paying for an auction.
+The test suite uses SQLite in-memory through `phpunit.xml`, so it does not touch the development database. It includes feature, unit, and integration suites covering registration, auction creation/joining, bidding windows and anti-sniping, admin authorization, wallet transfer and direct-balance protection, notifications, profile updates, Paymob HMAC/idempotency and amount mismatch, and a full join → bid → close/refund → winner-payment flow.
 
-Run the configured suites with:
+Run all configured suites with:
 
 ```bash
 php artisan test
 # or
 vendor/bin/phpunit
 ```
-
-Note that `phpunit.xml` defines the `Unit` and `Feature` suites and leaves the SQLite in-memory settings commented out, so tests run against the database configured in your environment — point them at a dedicated testing database (the feature tests use `RefreshDatabase`). The `tests/Integration` suite is not registered in `phpunit.xml` and must be run by path if you want to execute it.
 
 ## Current Limitations
 
@@ -245,12 +249,12 @@ Note that `phpunit.xml` defines the `Unit` and `Feature` suites and leaves the S
 - **One bid record per user per auction** — raising a bid updates the existing record, so the bids table holds each participant's latest offer rather than a full bid history.
 - **Notifications are database-only** — there is no email, SMS, or push delivery, and listeners run synchronously (no queued jobs), so notification writes happen inside the request/command that triggered them.
 - **Real-time coverage is partial** — only bid placement and auction extension broadcast; other lifecycle changes reach users through database notifications and polling.
-- **Test setup needs attention** — tests require a dedicated database connection as described above, and coverage is a starting point rather than exhaustive, particularly around concurrent bidding and payment callbacks.
+- **Scheduler depends on the host** — a sleeping free service can delay auction closing and refunds until it wakes; use an always-on scheduler/worker for production timing guarantees.
 
 ## Roadmap
 
 - Add API resources and response versioning for a stable, documented contract.
-- Expand automated coverage around concurrent bidding, wallet transfers, and the payment webhook, and wire the suites into CI.
+- Expand automated coverage around concurrent bidding and larger payment-callback scenarios.
 - Move notification delivery and broadcasting onto queued jobs.
 - Add email/push notification channels alongside database notifications.
 - Record a full bid history in addition to each participant's current offer.

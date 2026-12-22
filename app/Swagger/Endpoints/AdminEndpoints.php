@@ -85,12 +85,12 @@ class AdminEndpoints
  *
  *                 @OA\Property(property="fname", type="string", example="Ahmed"),
  *                 @OA\Property(property="lname", type="string", example="fekry"),
- *                 @OA\Property(property="email", type="string", format="email", example="ahmed@test.com"),
+ *                 @OA\Property(property="email", type="string", format="email", example="demo1@example.test"),
  *
- *                 @OA\Property(property="password", type="string", format="password", example="123456"),
- *                 @OA\Property(property="password_confirmation", type="string", format="password", example="123456"),
+ *                 @OA\Property(property="password", type="string", format="password", example="ChangeMe@123"),
+ *                 @OA\Property(property="password_confirmation", type="string", format="password", example="ChangeMe@123"),
  *
- *                 @OA\Property(property="phone", type="string", example="+01234746389"),
+ *                 @OA\Property(property="phone", type="string", example="+201000000001"),
  *                 @OA\Property(property="address", type="string", example="cairo"),
  *
  *                 @OA\Property(property="profile_image", type="string", format="binary")

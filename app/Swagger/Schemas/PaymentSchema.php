@@ -48,12 +48,12 @@ class PaymentSchema
     public $transaction_id;
 
     /**
-     * @OA\Property(property="created_at", type="string", format="date-time", example="2024-01-01 12:00:00")
+     * @OA\Property(property="created_at", type="string", format="date-time", example="2026-12-22 12:00:00")
      */
     public $created_at;
 
     /**
-     * @OA\Property(property="updated_at", type="string", format="date-time", example="2024-01-01 12:00:00")
+     * @OA\Property(property="updated_at", type="string", format="date-time", example="2026-12-22 12:00:00")
      */
     public $updated_at;
 }

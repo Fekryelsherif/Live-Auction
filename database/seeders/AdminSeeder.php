@@ -3,25 +3,36 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Models\Wallet;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 class AdminSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
-        User::create([
-            'fname' => 'Admin',
-            'lname' => 'System',
-            'phone' => '1234567890',
-            'address' => 'Admin Address',
-            'profile_image' => 'public/profile_images/default.jfif',
-            'email' => 'admin@auction.com',
-            'password' => Hash::make('123456'),
-            'role' => 'admin'
-        ]);
+        $email = env('ADMIN_EMAIL');
+        $password = env('ADMIN_PASSWORD');
+
+        if (!$email || !$password) {
+            return;
+        }
+
+        $admin = User::updateOrCreate(
+            ['email' => $email],
+            [
+                'fname' => env('ADMIN_FIRST_NAME', 'Admin'),
+                'lname' => env('ADMIN_LAST_NAME', 'System'),
+                'phone' => env('ADMIN_PHONE'),
+                'address' => env('ADMIN_ADDRESS'),
+                'password' => Hash::make($password),
+                'role' => 'admin',
+            ]
+        );
+
+        Wallet::updateOrCreate(
+            ['user_id' => $admin->id],
+            ['balance' => (float) env('ADMIN_WALLET_BALANCE', 100000)]
+        );
     }
 }

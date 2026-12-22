@@ -34,7 +34,7 @@ class UserSchema
     public $phone;
 
     /**
-     * @OA\Property(property="email", type="string", format="email", example="user@example.com")
+     * @OA\Property(property="email", type="string", format="email", example="demo1@example.test")
      */
     public $email;
 
@@ -54,12 +54,12 @@ class UserSchema
     public $role;
 
     /**
-     * @OA\Property(property="created_at", type="string", format="date-time", example="2024-01-01 12:00:00")
+     * @OA\Property(property="created_at", type="string", format="date-time", example="2026-12-22 12:00:00")
      */
     public $created_at;
 
     /**
-     * @OA\Property(property="updated_at", type="string", format="date-time", example="2024-01-01 12:00:00")
+     * @OA\Property(property="updated_at", type="string", format="date-time", example="2026-12-22 12:00:00")
      */
     public $updated_at;
 }
