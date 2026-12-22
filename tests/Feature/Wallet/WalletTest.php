@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Services;
+namespace Tests\Feature\Wallet;
 
 use App\Models\User;
 use App\Models\Wallet;
@@ -20,12 +20,15 @@ class WalletTest extends TestCase
         'user_id'=>$user1->id,
         'balance'=>1000
         ]);
+        Wallet::factory()->create([
+        'user_id'=>$user2->id,
+        'balance'=>0
+        ]);
 
         $this->actingAs($user1,'sanctum');
 
-        $response = $this->post('/api/payments/transfer',[
-        'from_user_id'=>$user1->id,
-        'to_user_id'=>$user2->id,
+        $response = $this->postJson('/api/payments/transfer',[
+        'receiver_id'=>$user2->id,
         'amount'=>200
         ]);
 

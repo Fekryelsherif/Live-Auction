@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Services;
+namespace Tests\Feature\Notification;
 
 use App\Models\Notification;
 use App\Models\User;

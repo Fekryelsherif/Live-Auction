@@ -18,10 +18,11 @@ class RegisterTest extends TestCase
    'address'=>'Cairo',
    'profile_image'=>null,
    'email'=>'test@test.com',
-   'password'=>'123456'
+   'password'=>'ChangeMe@123',
+   'password_confirmation'=>'ChangeMe@123'
   ]);
 
-  $response->assertStatus(200);
+  $response->assertCreated();
 
   $this->assertDatabaseHas('users',[
    'email'=>'test@test.com'

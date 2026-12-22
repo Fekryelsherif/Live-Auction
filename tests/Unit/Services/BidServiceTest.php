@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Tests\Unit;
+namespace Tests\Unit\Services;
 
 use App\Models\Auction;
 use App\Models\AuctionParticipant;
@@ -20,6 +20,8 @@ class BidServiceTest extends TestCase
 
         $auction = Auction::factory()->create([
         'status'=>'active',
+        'start_time'=>now()->subHour(),
+        'end_time'=>now()->addDay(),
         'current_price'=>100
         ]);
 

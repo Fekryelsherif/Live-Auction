@@ -1,12 +1,12 @@
 <?php
 
-namespace Tests\Unit\Services;
+namespace Tests\Feature\Profile;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class BidTest extends TestCase
+class ProfileTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -16,8 +16,8 @@ class BidTest extends TestCase
 
         $this->actingAs($user,'sanctum');
 
-        $response = $this->put('/api/profile',[
-        'name'=>'New Name'
+        $response = $this->postJson('/api/profile',[
+        'fname'=>'New Name'
         ]);
 
         $response->assertStatus(200);

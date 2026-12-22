@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Services;
+namespace Tests\Feature\Auction;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,12 +16,13 @@ class AuctionCrudTest extends TestCase
 
   $this->actingAs($admin,'sanctum');
 
-  $response = $this->post('/api/auctions',[
-   'name'=>'car',
+  $response = $this->postJson('/api/auctions',[
+   'title'=>'car',
    'start_price'=>100,
-
+   'start_time'=>now()->toDateTimeString(),
+   'end_time'=>now()->addDays(2)->toDateTimeString(),
   ]);
 
-  $response->assertStatus(200);
+  $response->assertCreated();
  }
 }

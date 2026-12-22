@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Contracts\Repositories;
+namespace Tests\Unit\Services;
 use App\Models\User;
 use App\Services\AuctionService;
 
@@ -21,7 +21,9 @@ class AuctionServiceTest extends TestCase
 
   $auction = $service->store([
    'title'=>'test',
-   'start_price'=>100
+   'start_price'=>100,
+   'start_time'=>now()->toDateTimeString(),
+   'end_time'=>now()->addDays(2)->toDateTimeString(),
   ]);
 
   $this->assertNotNull($auction);

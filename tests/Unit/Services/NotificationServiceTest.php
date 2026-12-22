@@ -19,7 +19,7 @@ class NotificationServiceTest extends TestCase
 
   Notification::factory()->count(3)->create([
    'user_id'=>$user->id,
-   'read'=>false
+   'read_at'=>null
   ]);
 
   $service = app(NotificationService::class);
