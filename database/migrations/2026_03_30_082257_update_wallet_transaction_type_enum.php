@@ -10,6 +10,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (DB::connection()->getDriverName() !== 'mysql') {
+            return;
+        }
+
         DB::statement("
         ALTER TABLE wallet_transactions
         MODIFY type ENUM(
@@ -18,6 +22,7 @@ return new class extends Migration
             'transfer',
             'transfer_in',
             'transfer_out',
+            'bid_hold',
             'refund'
         )
     ");

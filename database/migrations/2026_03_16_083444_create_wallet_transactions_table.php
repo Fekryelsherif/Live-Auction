@@ -24,6 +24,9 @@ return new class extends Migration
                 'deposit',
                 'withdraw',
                 'transfer',
+                'transfer_in',
+                'transfer_out',
+                'bid_hold',
                 'refund'
             ]);
 

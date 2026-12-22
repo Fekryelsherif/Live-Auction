@@ -12,80 +12,87 @@ use Illuminate\Support\Facades\DB;
 
 class CloseAuctions extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
     protected $signature = 'auctions:close';
+    protected $description = 'Close expired auctions and refund losing participants';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Command description';
-
-    /**
-     * Execute the console command.
-     */
     public function __construct(private PaymentServiceInterface $paymentService)
     {
         parent::__construct();
     }
 
-    public function handle()
+    public function handle(): int
     {
+        $auctionIds = Auction::whereIn('status', ['active', 'reposted'])
+            ->where('end_time', '<=', now())
+            ->pluck('id');
 
-    $auctions = Auction::where('status','active')
-    ->where('end_time','<=',now())
-    ->get();
+        foreach ($auctionIds as $auctionId) {
+            DB::transaction(function () use ($auctionId) {
+                $auction = Auction::whereKey($auctionId)
+                    ->lockForUpdate()
+                    ->first();
 
-    foreach($auctions as $auction){
+                if (!$auction
+                    || !in_array($auction->status, ['active', 'reposted'], true)
+                    || $auction->end_time->gt(now())) {
+                    return;
+                }
 
-    DB::transaction(function() use ($auction){
+                $winnerId = $auction->highest_bidder_id;
+                $adminId = (int) config('app.admin_id');
 
-        $auction->lockForUpdate();
+                $auction->update([
+                    'status' => 'closed',
+                    'winner_id' => $winnerId,
+                    'closed_at' => now(),
+                    'payment_status' => $winnerId ? 'pending' : 'failed',
+                    'payment_deadline' => $winnerId ? now()->addDays(7) : now(),
+                ]);
 
-        // تحديد الفائز
-        $winnerId = $auction->highest_bidder_id;
+                AuctionParticipant::where('auction_id', $auction->id)
+                    ->update(['is_winner' => false]);
 
-        $auction->update([
-        'status'=>'closed',
-        'winner_id'=>$winnerId,
-        'closed_at'=>now(),
-        'payment_deadline'=>now()->addDays(7)
-        ]);
+                if ($winnerId) {
+                    AuctionParticipant::where([
+                        'user_id' => $winnerId,
+                        'auction_id' => $auction->id,
+                    ])->update(['is_winner' => true]);
+                }
 
-        // mark winner
-        AuctionParticipant::where([
-        'user_id'=>$winnerId,
-        'auction_id'=>$auction->id
-        ])->update(['is_winner'=>true]);
+                $participants = AuctionParticipant::where('auction_id', $auction->id)
+                    ->where('paid_entry_fee', '>', 0)
+                    ->lockForUpdate()
+                    ->get();
 
-        event(new AuctionClosedEvent($auction));
+                foreach ($participants as $participant) {
+                    if ((int) $participant->user_id === $adminId
+                        || ($winnerId && (int) $participant->user_id === (int) $winnerId)) {
+                        continue;
+                    }
 
-        $adminId = config('app.admin_id');
+                    $refundAmount = $participant->paid_entry_fee;
+                    $this->paymentService->transfer(
+                        $adminId,
+                        $participant->user_id,
+                        $refundAmount
+                    );
+                    $participant->update(['paid_entry_fee' => 0]);
 
+                    DB::afterCommit(function () use ($participant, $refundAmount, $auction) {
+                        event(new RefundEntryFeeEvent(
+                            $participant->user_id,
+                            $refundAmount,
+                            $auction
+                        ));
+                    });
+                }
 
-        // refund entry fee for all participants (except the winner) sender admin receiver customers except the winner
-        $participants = AuctionParticipant::where('auction_id',$auction->id)
-         ->whereNotIn('user_id', [$winnerId, $adminId])
-         ->get();
-
-        foreach($participants as $participant){
-            $this->paymentService->transfer(
-                config('app.admin_id'),
-                $participant->user_id,
-                $participant->paid_entry_fee
-            );
-
-            event (new RefundEntryFeeEvent($participant->user_id,$participant->paid_entry_fee,$auction));
+                DB::afterCommit(function () use ($auction) {
+                    event(new AuctionClosedEvent($auction));
+                });
+            }, 5);
         }
 
-    });
-
-    }
-
+        return self::SUCCESS;
     }
 }

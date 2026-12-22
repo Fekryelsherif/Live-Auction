@@ -53,9 +53,18 @@ class BidService implements BidServiceInterface
             ->lockForUpdate()
             ->firstOrFail();
 
-            //  auction active
-            if($auction->status !== ['active','reposted']){
+            // Auction must be open and inside its bidding window.
+            if (!in_array($auction->status, ['active', 'reposted'], true)) {
                throw new Exception('لا يمكن المزايدة لانها غير نشطة');
+            }
+
+            $now = now();
+            if ($auction->start_time && $now->lt($auction->start_time)) {
+               throw new Exception('لم يبدأ المزاد بعد');
+            }
+
+            if (!$auction->end_time || $now->gte($auction->end_time)) {
+               throw new Exception('انتهى وقت المزايدة');
             }
 
             if($amount <= $auction->current_price){
@@ -69,13 +78,14 @@ class BidService implements BidServiceInterface
             'highest_bidder_id'=>$userId
             ]);
 
-            // Anti-sniping
-            $remaining = $auction->end_time->diffInSeconds(now());
+            // Anti-sniping: extend only while the auction is still open.
+            $remaining = $now->diffInSeconds($auction->end_time, false);
 
-            if($remaining <= 30){
+            if($remaining > 0 && $remaining <= 30){
 
             $auction->update([
-            'end_time'=>now()->addSeconds(60)
+            'end_time'=>$now->copy()->addSeconds(60),
+            'payment_deadline'=>$now->copy()->addSeconds(60)->addDays(7),
             ]);
 
             event(new AuctionExtendedEvent($auction));

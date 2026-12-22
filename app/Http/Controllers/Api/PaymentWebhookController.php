@@ -8,22 +8,19 @@ use Illuminate\Http\Request;
 
 class PaymentWebhookController extends Controller
 {
-
-    protected $service;
-
-    public function __construct(PaymentServiceInterface $service)
+    public function __construct(private PaymentServiceInterface $service)
     {
-      $this->service=$service;
     }
 
     public function webhook(Request $request)
-   {
-    $webhook=$this->service->webhook($request->all());
+    {
+        $result = $this->service->webhook(
+            $request->all(),
+            $request->query('hmac')
+        );
 
-    return response()->json(['status' => 'ok',
-        'message' => 'تم استلام الويب هوك بنجاح',
-        'data' => $webhook
-    ], 200);
-   }
-
+        return response()->json([
+            'status' => $result['status'],
+        ], $result['http_status']);
+    }
 }

@@ -71,7 +71,9 @@ class Auction extends Model
 
     public function scopeActive($query)
     {
-        return $query->where('status', 'active');
+        return $query->whereIn('status', ['active', 'reposted'])
+            ->where('start_time', '<=', now())
+            ->where('end_time', '>', now());
     }
 
     public function scopeClosed($query)
@@ -81,7 +83,8 @@ class Auction extends Model
 
     public function scopeUpcoming($query)
     {
-        return $query->where('status', 'upcoming');
+        return $query->where('status', 'pending')
+            ->where('start_time', '>', now());
     }
 
     public function scopePaid($query)

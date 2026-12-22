@@ -69,8 +69,6 @@ Route::middleware('auth:sanctum')->group(function(){
     Route::get('/wallet/transactions', [WalletController::class,'transactions']);
     Route::get('/wallet-get', [WalletController::class,'getWallet']);
     Route::post('/wallet', [WalletController::class,'create']);
-    Route::delete('/wallet', [WalletController::class,'delete']);
-    Route::put('/wallet', [WalletController::class,'update']);
 });
 
 Route::prefix('/payments')->middleware('auth:sanctum')->group(function(){

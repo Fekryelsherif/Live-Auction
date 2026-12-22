@@ -13,8 +13,8 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule): void
     {
         // $schedule->command('inspire')->hourly();
-        $schedule->command('auctions:close')->everyMinute();
-        $schedule->command('auctions:unpaid')->everyMinute();
+        $schedule->command('auctions:close')->everyMinute()->withoutOverlapping();
+        $schedule->command('auctions:unpaid')->everyMinute()->withoutOverlapping();
     }
 
     /**

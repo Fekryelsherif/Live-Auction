@@ -6,25 +6,38 @@ use App\Models\User;
 
 class UserPolicy
 {
-    /**
-     * Create a new policy instance.
-     */
-    public function __construct()
+    public function adminDashboard(User $user): bool
     {
-        //
+        return $user->role === 'admin';
     }
 
-    public function adminDashboard(User $user)
+    public function customerDashboard(User $user): bool
     {
-       if ($user->role === 'admin')
-
-        return  true;
+        return $user->role === 'customer';
     }
 
-    public function customerDashboard(User $user)
+    public function viewAny(User $user): bool
     {
-       if ($user->role === 'customer')
+        return $user->role === 'admin';
+    }
 
-          return  true;
+    public function view(User $user, User $model): bool
+    {
+        return $user->role === 'admin';
+    }
+
+    public function create(User $user): bool
+    {
+        return $user->role === 'admin';
+    }
+
+    public function update(User $user, User $model): bool
+    {
+        return $user->role === 'admin';
+    }
+
+    public function delete(User $user, User $model): bool
+    {
+        return $user->role === 'admin';
     }
 }

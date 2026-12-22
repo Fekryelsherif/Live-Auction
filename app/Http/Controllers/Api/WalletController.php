@@ -123,25 +123,4 @@ class WalletController extends Controller
         200);
     }
 
-    public function delete(Request $request)
-    {
-        $wallet = $this->walletService->destroy($request->user()->id);
-
-        return response()->json([
-            'message' => 'تم الحذف بنجاح'
-        ], 200);
-    }
-
-    public function update(Request $request)
-    {
-        $user_id=$request->user()->id;
-        $wallet = $this->walletService->update($user_id,[
-            'balance' => $request->balance
-        ]);
-
-        return response()->json([
-            'message' => 'تم التحديث بنجاح',
-            'data' => $wallet
-        ], 200);
-    }
 }

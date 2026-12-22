@@ -49,7 +49,7 @@ class WalletService implements WalletServiceInterface
             'gateway_order_id' => $order['id'],
             'payment_method' => $payment_method,
             'status' => 'pending',
-            'type' => 'deposit'
+            'payment_type' => 'deposit'
         ]);
 
         $key = $this->gateway->createPaymentKey($order['id'], $amount, $user, $integrationId);
@@ -89,7 +89,8 @@ class WalletService implements WalletServiceInterface
             $this->transactionRepo->createTransaction([
                 'wallet_id' => $wallet->id,
                 'amount' => $amount,
-                'type' => 'withdraw'
+                'type' => 'withdraw',
+                'status' => 'completed'
             ]);
 
             return $wallet;
@@ -99,8 +100,21 @@ class WalletService implements WalletServiceInterface
     public function transfer($senderId, $receiverId, $amount)
     {
         return DB::transaction(function () use ($senderId, $receiverId, $amount){
-            $senderWallet = $this->walletRepo->getUserWalletForUpdate($senderId);
-            $receiverWallet = $this->walletRepo->getUserWalletForUpdate($receiverId);
+            if ($amount <= 0 || $senderId === $receiverId) {
+                throw new \Exception('قيمة تحويل غير صالحة');
+            }
+            $firstId = min($senderId, $receiverId);
+            $secondId = max($senderId, $receiverId);
+            $firstWallet = $this->walletRepo->getUserWalletForUpdate($firstId);
+            $secondWallet = $this->walletRepo->getUserWalletForUpdate($secondId);
+            $senderWallet = $senderId === $firstId ? $firstWallet : $secondWallet;
+            $receiverWallet = $receiverId === $firstId ? $firstWallet : $secondWallet;
+            if (!$senderWallet || !$receiverWallet) {
+                throw new \Exception('المحفظة غير موجودة');
+            }
+            if ($senderWallet->balance < $amount) {
+                throw new \Exception('الرصيد غير كافي');
+            }
 
             $this->walletRepo->decreaseBalance($senderWallet->id, $amount);
             $this->walletRepo->increaseBalance($receiverWallet->id, $amount);
@@ -108,12 +122,14 @@ class WalletService implements WalletServiceInterface
             $this->transactionRepo->createTransaction([
                 'wallet_id' => $senderWallet->id,
                 'amount' => $amount,
-                'type' => 'transfer'
+                'type' => 'transfer_out',
+                'status' => 'completed'
             ]);
             $this->transactionRepo->createTransaction([
                 'wallet_id' => $receiverWallet->id,
                 'amount' => $amount,
-                'type' => 'transfer'
+                'type' => 'transfer_in',
+                'status' => 'completed'
             ]);
 
             return [
@@ -152,12 +168,12 @@ class WalletService implements WalletServiceInterface
 
     public function update($id, array $data)
     {
-        return $this->walletRepo->update($id, $data);
+        throw new \LogicException('Wallet balances can only change through recorded wallet transactions.');
     }
 
     public function destroy($id)
     {
-        return $this->walletRepo->destroy($id);
+        throw new \LogicException('Wallet deletion is not supported through the API.');
     }
 
 }

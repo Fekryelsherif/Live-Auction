@@ -47,7 +47,7 @@ public function createDeposit($user, array $data)
             'gateway_order_id' => $order['id'],
             'payment_method' => $payment_method,
             'status' => 'pending',
-            'type' => 'deposit'
+            'payment_type' => 'deposit'
         ]);
 
         $key = $this->gateway->createPaymentKey(
@@ -64,116 +64,170 @@ public function createDeposit($user, array $data)
         ];
     });
 }
-public function webhook(array $data)
+public function webhook(array $data, ?string $receivedHmac = null): array
 {
-    Log::info('Paymob webhook payload', $data);
-
     $obj = $data['obj'] ?? null;
-    $success = $obj['success'] ?? false;
-
-    $paymentData = $obj['payment'] ?? null;
-
-    $paymentId = $paymentData['id'] ?? null;
-    $orderId   = $paymentData['order_id'] ?? null;
-
-    if (!$success || (!$paymentId && !$orderId)) {
-        return response()->json(['status' => 'تجاهل - بيانات غير كاملة أو فشل الدفع']);
+    if (!is_array($obj)) {
+        return ['status' => 'invalid_payload', 'http_status' => 422];
     }
 
-    $payment = null;
-
-    if ($orderId) {
-        $payment = $this->paymentRepo->findByOrder($orderId);
-    }
-
-    if (!$payment && $paymentId) {
-        $payment = Payment::find($paymentId);
-    }
-
-    if (!$payment) {
-        Log::warning('Payment not found', [
-            'order_id' => $orderId,
-            'payment_id' => $paymentId
+    if (!$this->verifyPaymobHmac($obj, $receivedHmac)) {
+        Log::warning('Rejected Paymob webhook with invalid HMAC', [
+            'transaction_id' => $obj['id'] ?? null,
+            'order_id' => $obj['order']['id'] ?? null,
         ]);
-        return response()->json(['status' => 'تجاهل - الدفع غير مسجل في النظام']);
+        return ['status' => 'invalid_hmac', 'http_status' => 401];
     }
 
-    if ($payment->status === 'completed') {
-        return response()->json(['status' => 'تم الدفع بالفعل']);
+    $transactionId = isset($obj['id']) ? (string) $obj['id'] : null;
+    $orderId = isset($obj['order']['id']) ? (string) $obj['order']['id'] : null;
+    if (!$transactionId || !$orderId) {
+        return ['status' => 'invalid_payload', 'http_status' => 422];
     }
 
-    DB::transaction(function () use ($payment, $obj, $paymentId) {
+    return DB::transaction(function () use ($obj, $transactionId, $orderId) {
+        $payment = Payment::where('gateway', 'paymob')
+            ->where('gateway_order_id', $orderId)
+            ->lockForUpdate()
+            ->first();
 
-        // 🔥 استخراج نوع الدفع
-        $type = $obj['source_data']['type'] ?? null;
-
-        // 🔥 fallback ذكي (مفيش unknown)
-        if ($type === 'card') {
-            $method = 'card';
-        } elseif ($type === 'wallet') {
-            $method = 'wallet';
-        } else {
-            // fallback حسب اللي انت خزّنته قبل كده
-            $method = $payment->payment_method ?? 'card';
+        if (!$payment) {
+            return ['status' => 'payment_not_found', 'http_status' => 404];
         }
+
+        $expectedAmountCents = (int) round(((float) $payment->amount) * 100);
+        $receivedAmountCents = isset($obj['amount_cents']) ? (int) $obj['amount_cents'] : null;
+        $expectedCurrency = strtoupper((string) config('services.paymob.currency', 'EGP'));
+        $receivedCurrency = strtoupper((string) ($obj['currency'] ?? ''));
+
+        if ($receivedAmountCents !== $expectedAmountCents || $receivedCurrency !== $expectedCurrency) {
+            Log::warning('Rejected Paymob webhook with amount/currency mismatch', [
+                'payment_id' => $payment->id,
+                'transaction_id' => $transactionId,
+                'order_id' => $orderId,
+            ]);
+            return ['status' => 'amount_or_currency_mismatch', 'http_status' => 422];
+        }
+
+        $expectedIntegrationId = $payment->payment_method === 'wallet'
+            ? config('services.paymob.wallet_integration_id')
+            : config('services.paymob.card_integration_id');
+        if ($expectedIntegrationId && isset($obj['integration_id'])
+            && (string) $obj['integration_id'] !== (string) $expectedIntegrationId) {
+            return ['status' => 'integration_mismatch', 'http_status' => 422];
+        }
+
+        if ($payment->status === 'completed') {
+            return (string) $payment->gateway_payment_id === $transactionId
+                ? ['status' => 'already_processed', 'http_status' => 200]
+                : ['status' => 'already_completed_with_another_transaction', 'http_status' => 409];
+        }
+
+        if (!empty($obj['pending'])) {
+            return ['status' => 'pending', 'http_status' => 200];
+        }
+
+        if (empty($obj['success'])) {
+            $payment->update([
+                'status' => 'failed',
+                'gateway_payment_id' => $transactionId,
+            ]);
+            return ['status' => 'failed', 'http_status' => 200];
+        }
+
+        $sourceType = $obj['source_data']['type'] ?? null;
+        $method = in_array($sourceType, ['card', 'wallet'], true)
+            ? $sourceType
+            : ($payment->payment_method ?? 'card');
 
         $payment->update([
             'status' => 'completed',
-            'gateway_payment_id' => $paymentId,
+            'gateway_payment_id' => $transactionId,
             'payment_method' => $method,
         ]);
 
-        $wallet = Wallet::lockForUpdate()->firstOrCreate([
-            'user_id' => $payment->user_id
-        ]);
-
         if ($payment->payment_type === 'deposit') {
-
+            $wallet = Wallet::firstOrCreate(
+                ['user_id' => $payment->user_id],
+                ['balance' => 0]
+            );
+            $wallet = Wallet::whereKey($wallet->id)->lockForUpdate()->firstOrFail();
             $wallet->increment('balance', $payment->amount);
 
             WalletTransaction::create([
                 'wallet_id' => $wallet->id,
                 'amount' => $payment->amount,
-                'type' => 'deposit',
-                'status' => 'completed',
-                'meta' => ['payment_id' => $payment->id],
-                'reference' => $payment->gateway_order_id
-            ]);
-
-        } elseif ($payment->payment_type === 'auction') {
-
-            if ($wallet->balance < $payment->amount) {
-                throw new \Exception('Insufficient balance');
-            }
-
-            $wallet->decrement('balance', $payment->amount);
-
-            WalletTransaction::create([
-                'wallet_id' => $wallet->id,
-                'amount' => $payment->amount,
-                'type' => 'withdraw',
+                'payment_type' => 'deposit',
                 'status' => 'completed',
                 'meta' => [
                     'payment_id' => $payment->id,
-                    'auction_id' => $payment->auction_id
+                    'paymob_transaction_id' => $transactionId,
                 ],
-                'reference' => $payment->gateway_order_id
+                'reference' => $orderId,
             ]);
+        } elseif ($payment->payment_type === 'auction') {
+            $auction = Auction::whereKey($payment->auction_id)
+                ->lockForUpdate()
+                ->first();
 
-            $auction = Auction::lockForUpdate()->find($payment->auction_id);
+            if (!$auction || (int) $auction->winner_id !== (int) $payment->user_id) {
+                throw new Exception('Auction payment does not belong to the winner');
+            }
 
-            if ($auction) {
-                $auction->update([
-                    'payment_status' => 'paid'
-                ]);
-
-                event(new AuctionPaidEvent($auction, $payment->user_id));
+            if ($auction->payment_status !== 'paid') {
+                $auction->update(['payment_status' => 'paid']);
+                DB::afterCommit(function () use ($auction, $payment) {
+                    event(new AuctionPaidEvent($auction, $payment->user_id));
+                });
             }
         }
-    });
 
-    return response()->json(['status' => 'ok']);
+        return ['status' => 'ok', 'http_status' => 200];
+    }, 5);
 }
+
+private function verifyPaymobHmac(array $obj, ?string $receivedHmac): bool
+{
+    $secret = config('services.paymob.hmac_secret');
+    if (!$secret || !$receivedHmac) {
+        return false;
+    }
+
+    $values = [
+        $obj['amount_cents'] ?? '',
+        $obj['created_at'] ?? '',
+        $obj['currency'] ?? '',
+        $obj['error_occured'] ?? '',
+        $obj['has_parent_transaction'] ?? '',
+        $obj['id'] ?? '',
+        $obj['integration_id'] ?? '',
+        $obj['is_3d_secure'] ?? '',
+        $obj['is_auth'] ?? '',
+        $obj['is_capture'] ?? '',
+        $obj['is_refunded'] ?? '',
+        $obj['is_standalone_payment'] ?? '',
+        $obj['is_voided'] ?? '',
+        $obj['order']['id'] ?? '',
+        $obj['owner'] ?? '',
+        $obj['pending'] ?? '',
+        $obj['source_data']['pan'] ?? '',
+        $obj['source_data']['sub_type'] ?? '',
+        $obj['source_data']['type'] ?? '',
+        $obj['success'] ?? '',
+    ];
+
+    $concatenated = implode('', array_map(function ($value) {
+        if (is_bool($value)) {
+            return $value ? 'true' : 'false';
+        }
+        return $value === null ? '' : (string) $value;
+    }, $values));
+
+    $calculated = hash_hmac('sha512', $concatenated, (string) $secret);
+
+    return hash_equals($calculated, strtolower($receivedHmac));
+}
+
     public function holdBid($userId, $amount)
     {
         return DB::transaction(function () use ($userId, $amount) {

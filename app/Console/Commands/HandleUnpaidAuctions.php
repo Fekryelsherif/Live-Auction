@@ -2,68 +2,67 @@
 
 namespace App\Console\Commands;
 
-use App\Contracts\Services\PaymentServiceInterface;
 use App\Events\HandleUnpaidAuctionEvent;
 use App\Models\Auction;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class HandleUnpaidAuctions extends Command
 {
-
-    public function __construct(private PaymentServiceInterface $paymentService)
-    {
-        parent::__construct();
-
-    }
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
     protected $signature = 'auctions:unpaid';
+    protected $description = 'Repost closed auctions whose winner missed the payment deadline';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Command description';
-
-    /**
-     * Execute the console command.
-     */
-    public function handle()
+    public function handle(): int
     {
-        $auctions = Auction::where('payment_status','pending')
-        ->where('payment_deadline','<=',now())
-        ->get();
+        $auctionIds = Auction::where('status', 'closed')
+            ->where('payment_status', 'pending')
+            ->whereNotNull('winner_id')
+            ->where('payment_deadline', '<=', now())
+            ->pluck('id');
 
-        foreach($auctions as $auction){
+        foreach ($auctionIds as $auctionId) {
+            DB::transaction(function () use ($auctionId) {
+                $auction = Auction::whereKey($auctionId)
+                    ->lockForUpdate()
+                    ->first();
 
-            $auction->update([
-            'payment_status'=>'failed'
-            ]);
+                if (!$auction
+                    || $auction->status !== 'closed'
+                    || $auction->payment_status !== 'pending'
+                    || !$auction->winner_id
+                    || $auction->payment_deadline->gt(now())) {
+                    return;
+                }
 
-            // يخصم entry fee للفائز في حالة فشل الدفع
-            // $this->paymentService->transfer(
-            //     $auction->highest_bidder_id,
-            //     config('app.admin_id'),
-            //     $auction->entry_fee
-            // );
+                $auction->update(['payment_status' => 'failed']);
 
-            // recreated auction and change status=reposted
-            $newAuction = $auction->replicate();
-            $newAuction->status = 'reposted';
-            // reset winner and highest bidder
-            $newAuction->winner_id = null;
-            $newAuction->highest_bidder_id = null;
-            $newAuction->save();
+                $startTime = now();
+                $endTime = now()->addDays(3);
 
+                $reposted = $auction->replicate([
+                    'winner_id',
+                    'highest_bidder_id',
+                    'closed_at',
+                ]);
+                $reposted->forceFill([
+                    'status' => 'reposted',
+                    'current_price' => $auction->start_price,
+                    'entry_fee' => round(((float) $auction->start_price) * 0.25, 2),
+                    'start_time' => $startTime,
+                    'end_time' => $endTime,
+                    'payment_status' => 'pending',
+                    'payment_deadline' => $endTime->copy()->addDays(7),
+                    'winner_id' => null,
+                    'highest_bidder_id' => null,
+                    'closed_at' => null,
+                ])->save();
 
-            // event
-           event(new HandleUnpaidAuctionEvent($auction));
-
+                DB::afterCommit(function () use ($auction) {
+                    event(new HandleUnpaidAuctionEvent($auction));
+                });
+            }, 5);
         }
 
+        return self::SUCCESS;
     }
 }

@@ -50,7 +50,7 @@ class AuctionService implements AuctionServiceInterface
 
         $data['payment_deadline'] = Carbon::parse($data['end_time'])->addDays(7);
 
-        $data['status'] = 'active';
+        $data['status'] = Carbon::parse($data['start_time'])->isFuture() ? 'pending' : 'active';
 
         $data['created_by'] = auth()->id() ?? config('app.admin_id');
 
@@ -148,6 +148,19 @@ class AuctionService implements AuctionServiceInterface
         return DB::transaction(function() use($auctionId,$user){
 
             $auction = Auction::lockForUpdate()->findOrFail($auctionId);
+
+            if (!in_array($auction->status, ['active', 'reposted'], true)) {
+              throw new Exception('لا يمكن الانضمام لان المزاد غير نشط');
+            }
+
+            $now = now();
+            if ($auction->start_time && $now->lt($auction->start_time)) {
+              throw new Exception('لم يبدأ المزاد بعد');
+            }
+
+            if (!$auction->end_time || $now->gte($auction->end_time)) {
+              throw new Exception('انتهى وقت الانضمام للمزاد');
+            }
 
             // check already joined
             $exists = AuctionParticipant::where([

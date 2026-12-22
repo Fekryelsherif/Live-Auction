@@ -15,6 +15,6 @@ interface PaymentServiceInterface
 
     public function transfer($senderId, $receiverId, $amount);
 
-    public function webhook (array $data);
+    public function webhook(array $data, ?string $receivedHmac = null): array;
 
 }
