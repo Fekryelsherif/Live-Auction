@@ -57,27 +57,6 @@ class WalletEndpoints
 
 
     /**
-     * @OA\Delete(
-     *     path="/api/wallet",
-     *     summary="Delete user's wallet",
-     *     tags={"Wallet & Finance"},
-     *     security={{"sanctumAuth":{}}},
-     *     @OA\Parameter(
-     *         name="Accept",
-     *         in="header",
-     *         required=true,
-     *         @OA\Schema(type="string", default="application/json")
-     *     ),
-     *     @OA\Response(
-     *         response=204,
-     *         description="Wallet deleted"
-     *     ),
-     *     @OA\Response(response=404, description="Wallet not found")
-     * )
-     */
-    public function delete() {}
-
-    /**
      * @OA\Get(
      *     path="/api/wallet/transactions",
      *     summary="Get the user's wallet transactions history",

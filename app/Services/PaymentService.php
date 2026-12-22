@@ -157,7 +157,7 @@ public function webhook(array $data, ?string $receivedHmac = null): array
             WalletTransaction::create([
                 'wallet_id' => $wallet->id,
                 'amount' => $payment->amount,
-                'payment_type' => 'deposit',
+                'type' => 'deposit',
                 'status' => 'completed',
                 'meta' => [
                     'payment_id' => $payment->id,
