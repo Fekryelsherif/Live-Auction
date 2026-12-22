@@ -4,6 +4,17 @@ A REST API for running timed online auctions, built with Laravel. Users register
 
 The project is API-only: there is no bundled frontend client, so it is designed to be consumed by a separate web or mobile application.
 
+## Live Demo
+
+Try the deployed interactive sandbox:
+
+- **API:** https://live-auction-production-55d7b2bb.up.railway.app
+- **Swagger:** https://live-auction-production-55d7b2bb.up.railway.app/api/documentation
+- **Demo bidder 1:** `demo1@auction.test` / `Demo@Auction2026!`
+- **Demo bidder 2:** `demo2@auction.test` / `Demo@Auction2026!`
+
+In Swagger, execute `POST /api/auth/login` with either demo account, copy the returned Sanctum token, click **Authorize**, and paste the token to try the protected endpoints. Use both accounts to join an auction and bid against each other. The sandbox contains demo-only data that may be changed by visitors or reset; it has no access to real business or payment data. The first request may take longer while the free service wakes up.
+
 ## Highlights
 
 - **Entry-fee auction model** — joining an auction costs 25% of its start price, transferred from the user's wallet to the platform (admin) wallet inside a database transaction. The winner later pays only the remaining balance (`current_price - entry_fee`).
