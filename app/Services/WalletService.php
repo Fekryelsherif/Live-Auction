@@ -26,6 +26,7 @@ class WalletService implements WalletServiceInterface
         $this->gateway = $gateway;
         $this->walletRepo = $walletRepo;
         $this->transactionRepo = $transactionRepo;
+        $this->paymentRepo = $paymentRepo;
     }
 
 
@@ -82,7 +83,13 @@ class WalletService implements WalletServiceInterface
     public function withdraw($userId, $amount)
     {
         return DB::transaction(function () use ($userId, $amount){
+            if ($amount <= 0) {
+                throw new \Exception('قيمة سحب غير صالحة');
+            }
             $wallet = $this->walletRepo->getUserWalletForUpdate($userId);
+            if (!$wallet || $wallet->balance < $amount) {
+                throw new \Exception('الرصيد غير كافي');
+            }
 
             $this->walletRepo->decreaseBalance($wallet->id, $amount);
 

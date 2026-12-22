@@ -22,10 +22,18 @@ return new class extends Migration
             $table->unique('gateway_order_id');
             $table->unique('gateway_payment_id');
         });
+
+        Schema::table('bids', function (Blueprint $table) {
+            $table->unique(['user_id', 'auction_id']);
+        });
     }
 
     public function down(): void
     {
+        Schema::table('bids', function (Blueprint $table) {
+            $table->dropUnique(['user_id', 'auction_id']);
+        });
+
         Schema::table('payments', function (Blueprint $table) {
             $table->dropUnique(['gateway_order_id']);
             $table->dropUnique(['gateway_payment_id']);

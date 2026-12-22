@@ -35,7 +35,7 @@ class PaymobService implements PaymentGatewayInterface
         $response = Http::post('https://accept.paymob.com/api/ecommerce/orders', [
             'auth_token' => $token,
             'delivery_needed' => false,
-            'amount_cents' => $amount * 100,
+            'amount_cents' => (int) round($amount * 100),
             'currency' => 'EGP',
             'items' => []
         ]);
@@ -49,7 +49,7 @@ class PaymobService implements PaymentGatewayInterface
 
         $response = Http::post('https://accept.paymob.com/api/acceptance/payment_keys', [
             'auth_token' => $token,
-            'amount_cents' => (int)($amount * 100),
+            'amount_cents' => (int) round($amount * 100),
             'expiration' => 3600,
             'order_id' => $orderId,
             'billing_data' => [
