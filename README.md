@@ -123,7 +123,7 @@ docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate
 ```
 
-Compose reads database settings from `.env`; set `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, and `DB_ROOT_PASSWORD` there and use `DB_HOST=mysql` for the app container. A root `Dockerfile` is also provided for a single-container Nginx + PHP-FPM deployment listening on port `8080` (for example Railway); runtime secrets and database settings must be supplied by the hosting platform.
+Compose reads database settings from `.env`; set `DB_CONNECTION=mysql`, `DB_DATABASE=live_auction`, `DB_USERNAME`, `DB_PASSWORD`, and `DB_ROOT_PASSWORD` there and use `DB_HOST=mysql` for the app container. A root `Dockerfile` is also provided for a single-container Nginx + PHP-FPM deployment listening on port `8080` (for example Railway); runtime secrets and database settings must be supplied by the hosting platform.
 
 ### Scheduler
 
