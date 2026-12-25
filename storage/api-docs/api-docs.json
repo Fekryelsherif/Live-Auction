@@ -1,13 +1,18 @@
 {
     "openapi": "3.0.0",
     "info": {
-        "title": "Auction System API",
+        "title": "Live Auction API",
+        "description": "Timed auctions with wallet entry fees, bidding, Paymob payments, and scheduled closing/refunds.",
+        "contact": {
+            "name": "Ahmed Fekry",
+            "url": "https://github.com/Fekryelsherif"
+        },
         "version": "1.0.0"
     },
     "servers": [
         {
-            "url": "http://192.168.1.32:8000",
-            "description": "Dynamic Server (from APP_URL)"
+            "url": "/",
+            "description": "Configured API server"
         }
     ],
     "paths": {
@@ -145,21 +150,21 @@
                                     "email": {
                                         "type": "string",
                                         "format": "email",
-                                        "example": "ahmed@test.com"
+                                        "example": "demo1@example.test"
                                     },
                                     "password": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "123456"
+                                        "example": "ChangeMe@123"
                                     },
                                     "password_confirmation": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "123456"
+                                        "example": "ChangeMe@123"
                                     },
                                     "phone": {
                                         "type": "string",
-                                        "example": "+01234746389"
+                                        "example": "+201000000001"
                                     },
                                     "address": {
                                         "type": "string",
@@ -272,17 +277,17 @@
                                     "email": {
                                         "type": "string",
                                         "format": "email",
-                                        "example": "ahmed@test.com"
+                                        "example": "demo1@example.test"
                                     },
                                     "password": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "123456"
+                                        "example": "ChangeMe@123"
                                     },
                                     "password_confirmation": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "123456"
+                                        "example": "ChangeMe@123"
                                     },
                                     "phone": {
                                         "type": "string",
@@ -916,21 +921,21 @@
                                     },
                                     "email": {
                                         "type": "email",
-                                        "example": "ahmed@test.com"
+                                        "example": "demo1@example.test"
                                     },
                                     "password": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "123456"
+                                        "example": "ChangeMe@123"
                                     },
                                     "password_confirmation": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "123456"
+                                        "example": "ChangeMe@123"
                                     },
                                     "phone": {
                                         "type": "string",
-                                        "example": "+01234746389"
+                                        "example": "+201000000001"
                                     },
                                     "address": {
                                         "type": "string",
@@ -1620,11 +1625,11 @@
                                 "properties": {
                                     "payment_method": {
                                         "type": "string",
+                                        "example": "card",
                                         "enum": [
                                             "card",
                                             "wallet"
-                                        ],
-                                        "example": "card"
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -1738,12 +1743,12 @@
                                     "password": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "newpassword"
+                                        "example": "ChangeMe@456"
                                     },
                                     "password_confirmation": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "newpassword"
+                                        "example": "ChangeMe@456"
                                     },
                                     "profile_image": {
                                         "type": "string",
@@ -1946,37 +1951,6 @@
                     },
                     "400": {
                         "description": "Wallet already exists"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctumAuth": []
-                    }
-                ]
-            },
-            "delete": {
-                "tags": [
-                    "Wallet & Finance"
-                ],
-                "summary": "Delete user's wallet",
-                "operationId": "da4f36f0ff336922f1d855c16e7276fb",
-                "parameters": [
-                    {
-                        "name": "Accept",
-                        "in": "header",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "default": "application/json"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "Wallet deleted"
-                    },
-                    "404": {
-                        "description": "Wallet not found"
                     }
                 },
                 "security": [
@@ -2286,7 +2260,7 @@
                     "email": {
                         "type": "string",
                         "format": "email",
-                        "example": "user@example.com"
+                        "example": "demo1@example.test"
                     }
                 },
                 "type": "object"
@@ -2318,13 +2292,13 @@
                     "start_time": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2021-01-01 00:00:00",
+                        "example": "2026-12-22 10:00:00",
                         "nullable": true
                     },
                     "end_time": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2021-01-01 00:00:00",
+                        "example": "2026-12-22 10:00:00",
                         "nullable": true
                     },
                     "image": {
@@ -2372,12 +2346,12 @@
                     "created_at": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2024-01-01 12:00:00"
+                        "example": "2026-12-22 12:00:00"
                     },
                     "updated_at": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2024-01-01 12:00:00"
+                        "example": "2026-12-22 12:00:00"
                     }
                 },
                 "type": "object"
@@ -2392,12 +2366,12 @@
                     "email": {
                         "type": "string",
                         "format": "email",
-                        "example": "user@example.com"
+                        "example": "demo1@auction.test"
                     },
                     "password": {
                         "type": "string",
                         "format": "password",
-                        "example": "password123"
+                        "example": "Demo@Auction2026!"
                     }
                 },
                 "type": "object"
@@ -2432,18 +2406,18 @@
                     "read_at": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2024-01-01 12:00:00",
+                        "example": "2026-12-22 12:00:00",
                         "nullable": true
                     },
                     "created_at": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2024-01-01 12:00:00"
+                        "example": "2026-12-22 12:00:00"
                     },
                     "updated_at": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2024-01-01 12:00:00"
+                        "example": "2026-12-22 12:00:00"
                     }
                 },
                 "type": "object"
@@ -2476,13 +2450,13 @@
                     },
                     "status": {
                         "type": "string",
+                        "example": "completed",
                         "enum": [
                             "pending",
                             "completed",
                             "failed",
                             "refunded"
-                        ],
-                        "example": "completed"
+                        ]
                     },
                     "transaction_id": {
                         "type": "string",
@@ -2492,12 +2466,12 @@
                     "created_at": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2024-01-01 12:00:00"
+                        "example": "2026-12-22 12:00:00"
                     },
                     "updated_at": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2024-01-01 12:00:00"
+                        "example": "2026-12-22 12:00:00"
                     }
                 },
                 "type": "object"
@@ -2528,17 +2502,17 @@
                     "email": {
                         "type": "string",
                         "format": "email",
-                        "example": "user@example.com"
+                        "example": "demo1@example.test"
                     },
                     "password": {
                         "type": "password",
                         "format": "password",
-                        "example": "password123"
+                        "example": "ChangeMe@123"
                     },
                     "password_confirmation": {
                         "type": "password",
                         "format": "password",
-                        "example": "password123"
+                        "example": "ChangeMe@123"
                     },
                     "profile_image": {
                         "type": "string",
@@ -2577,7 +2551,7 @@
                     "email": {
                         "type": "string",
                         "format": "email",
-                        "example": "user@example.com"
+                        "example": "demo1@example.test"
                     },
                     "address": {
                         "type": "string",
@@ -2591,21 +2565,21 @@
                     },
                     "role": {
                         "type": "string",
+                        "example": "customer",
                         "enum": [
                             "admin",
                             "customer"
-                        ],
-                        "example": "customer"
+                        ]
                     },
                     "created_at": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2024-01-01 12:00:00"
+                        "example": "2026-12-22 12:00:00"
                     },
                     "updated_at": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2024-01-01 12:00:00"
+                        "example": "2026-12-22 12:00:00"
                     }
                 },
                 "type": "object"
@@ -2629,21 +2603,21 @@
                     },
                     "status": {
                         "type": "string",
+                        "example": "active",
                         "enum": [
                             "active",
                             "frozen"
-                        ],
-                        "example": "active"
+                        ]
                     },
                     "created_at": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2024-01-01 12:00:00"
+                        "example": "2026-12-22 12:00:00"
                     },
                     "updated_at": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2024-01-01 12:00:00"
+                        "example": "2026-12-22 12:00:00"
                     }
                 },
                 "type": "object"
@@ -2671,13 +2645,13 @@
                     },
                     "type": {
                         "type": "string",
+                        "example": "deposit",
                         "enum": [
                             "deposit",
                             "withdrawal",
                             "transfer",
                             "refund"
-                        ],
-                        "example": "deposit"
+                        ]
                     },
                     "description": {
                         "type": "string",
@@ -2687,12 +2661,12 @@
                     "created_at": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2024-01-01 12:00:00"
+                        "example": "2026-12-22 12:00:00"
                     },
                     "updated_at": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2024-01-01 12:00:00"
+                        "example": "2026-12-22 12:00:00"
                     }
                 },
                 "type": "object"
@@ -2716,12 +2690,12 @@
                     "created_at": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2024-01-01 12:00:00"
+                        "example": "2026-12-22 12:00:00"
                     },
                     "updated_at": {
                         "type": "string",
                         "format": "date-time",
-                        "example": "2024-01-01 12:00:00"
+                        "example": "2026-12-22 12:00:00"
                     }
                 },
                 "type": "object"
@@ -2730,7 +2704,7 @@
         "securitySchemes": {
             "sanctumAuth": {
                 "type": "http",
-                "bearerFormat": "sanctum",
+                "bearerFormat": "Sanctum",
                 "scheme": "bearer"
             }
         }

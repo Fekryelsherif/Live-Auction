@@ -80,22 +80,22 @@ Versions are taken from `composer.json` and `package.json`:
 
 | Layer | Technology |
 | --- | --- |
-| Language | PHP `^8.1` |
-| Framework | Laravel `^10.10` |
-| Authentication | Laravel Sanctum `^3.3` (bearer tokens) |
+| Language | PHP `^8.3` |
+| Framework | Laravel `^13.0` |
+| Authentication | Laravel Sanctum `^4.0` (bearer tokens) |
 | Database | MySQL (Docker Compose provides MySQL 8) |
 | Payments | Paymob (card iframe + mobile wallet, EGP), via Guzzle `^7.2` / Laravel HTTP client |
 | Real-time | Pusher PHP server `^7.2` (Pusher-compatible broadcasting) |
-| API docs | L5-Swagger `^8.6` (OpenAPI) |
+| API docs | L5-Swagger `^12.0` (OpenAPI) |
 | Frontend tooling | Vite `^5.0`, Axios `^1.6.4` (asset pipeline only; no bundled UI) |
-| Testing | PHPUnit `^10.1`, Mockery `^1.4.4`, Faker `^1.24` |
+| Testing | PHPUnit `^12.0`, Mockery `^1.4.4`, Faker `^1.24` |
 | Local infrastructure | Docker Compose (PHP-FPM, Nginx, MySQL) |
 
 ## Getting Started
 
 ### Prerequisites
 
-- PHP 8.1 or newer with the extensions Laravel 10 requires
+- PHP 8.3 or newer with the extensions Laravel 13 requires
 - Composer
 - MySQL 8 (or Docker, using the provided Compose file)
 - A Paymob account for deposit and winner-payment flows
