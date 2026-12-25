@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DemoAuctionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,3 +17,6 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::get('/demo/auction', DemoAuctionController::class)->name('demo.auction');
+Route::get('/demo/payment-return', DemoAuctionController::class)->name('demo.payment-return');

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Contracts\Services\PaymentServiceInterface;
 use App\Http\Controllers\Controller;
+use App\Models\Payment;
 use Illuminate\Http\Request;
+use RuntimeException;
 
 class PaymentController extends Controller
 {
@@ -25,15 +27,43 @@ class PaymentController extends Controller
         'payment_method'=>'required|in:card,wallet'
         ]);
 
-        $deposit=$this->service
-        ->createDeposit($request->user(),
-        $validated);
+        try {
+            $deposit=$this->service
+            ->createDeposit($request->user(),
+            $validated);
+        } catch (RuntimeException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'setup_required' => true,
+            ], 503);
+        }
 
         return response()->json([
         'message'=>'تم الإيداع بنجاح',
         'data'=>$deposit
         ],200);
 
+    }
+
+    /**
+     * Payment status for the return page. The signed webhook is the source
+     * of truth; this only reports what the server has recorded so far.
+     */
+    public function show(Request $request, Payment $payment)
+    {
+        abort_unless($payment->user_id === $request->user()->id, 404);
+
+        return response()->json([
+            'message' => 'حالة الدفع',
+            'data' => [
+                'payment_id' => $payment->id,
+                'status' => $payment->status,
+                'amount' => $payment->amount,
+                'payment_method' => $payment->payment_method,
+                'payment_type' => $payment->payment_type,
+                'auction_id' => $payment->auction_id,
+            ],
+        ], 200);
     }
 
     // public function withdraw(Request $request)

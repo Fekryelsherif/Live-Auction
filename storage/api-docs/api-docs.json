@@ -1538,6 +1538,38 @@
                 ]
             }
         },
+        "/api/payments/{payment}": {
+            "get": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Get own payment status (webhook is the source of truth)",
+                "operationId": "aace9e56b41162d41c9ab63ff1170b3f",
+                "parameters": [
+                    {
+                        "name": "payment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payment status"
+                    },
+                    "404": {
+                        "description": "Payment not found or not owned by the caller"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumAuth": []
+                    }
+                ]
+            }
+        },
         "/api/payments/transfer": {
             "post": {
                 "tags": [

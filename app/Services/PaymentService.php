@@ -29,6 +29,8 @@ class PaymentService implements PaymentServiceInterface
 
 public function createDeposit($user, array $data)
 {
+    \App\Services\Payments\PaymobConfiguration::ensureConfigured($data['payment_method'] ?? 'card');
+
     return DB::transaction(function () use ($user, $data) {
 
         $amount = $data['amount'];
@@ -57,9 +59,17 @@ public function createDeposit($user, array $data)
             $integrationId
         );
 
+        if ($payment_method === 'card') {
+            return [
+                'type' => 'iframe',
+                'url' => $this->gateway->iframeUrl($key['token']),
+                'payment_id' => $payment->id
+            ];
+        }
+
         return [
-            'type' => 'iframe',
-            'url' => $this->gateway->iframeUrl($key['token']),
+            'type' => 'redirect',
+            'url' => $this->gateway->walletUrl($key['token']),
             'payment_id' => $payment->id
         ];
     });

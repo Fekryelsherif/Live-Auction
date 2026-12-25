@@ -73,6 +73,7 @@ Route::middleware('auth:sanctum')->group(function(){
 
 Route::prefix('/payments')->middleware('auth:sanctum')->group(function(){
     Route::post('/deposit',[PaymentController::class,'createDeposit']);
+    Route::get('/{payment}',[PaymentController::class,'show']);
     //Route::post('/withdraw', [PaymentController::class,'withdraw']);
     Route::post('/transfer', [PaymentController::class,'transfer']);
     //Route::post('/hold-bid', [PaymentController::class,'holdBid']);

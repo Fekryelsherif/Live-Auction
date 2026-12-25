@@ -40,6 +40,19 @@ class PaymentEndpoints
      */
     public function deposit() {}
 
+    /**
+     * @OA\Get(
+     *     path="/api/payments/{payment}",
+     *     summary="Get own payment status (webhook is the source of truth)",
+     *     tags={"Payments"},
+     *     security={{"sanctumAuth":{}}},
+     *     @OA\Parameter(name="payment", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="Payment status"),
+     *     @OA\Response(response=404, description="Payment not found or not owned by the caller")
+     * )
+     */
+    public function show() {}
+
     // /**
     //  * @OA\Post(
     //  *     path="/api/payments/withdraw",

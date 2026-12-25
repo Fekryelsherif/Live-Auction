@@ -25,6 +25,8 @@ class PayAuctionService implements PayAuctionServiceInterface
     }
    public function payAuction($auctionId, $userId, $payment_method)
 {
+    \App\Services\Payments\PaymobConfiguration::ensureConfigured($payment_method);
+
     return DB::transaction(function() use ($auctionId, $userId, $payment_method) {
 
         $auction = Auction::lockForUpdate()->findOrFail($auctionId);

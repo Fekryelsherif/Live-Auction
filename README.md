@@ -2,7 +2,7 @@
 
 A REST API for running timed online auctions, built with Laravel. Users register, top up an internal wallet through the Paymob payment gateway, pay an entry fee to join an auction, and bid against each other in real time. When an auction ends, a scheduled command closes it, refunds the entry fees of the losing participants, and gives the winner a payment deadline to settle the remaining amount. If the winner does not pay in time, the auction is automatically reposted.
 
-The project is API-only: there is no bundled frontend client, so it is designed to be consumed by a separate web or mobile application.
+The API is designed to be consumed by a separate web or mobile application. A small bundled demo page at `/demo/auction` exercises the same API end to end: demo login, join/bid with live Pusher price updates, and Paymob wallet top-up (card iframe or mobile-wallet redirect) with a return page that reads payment status from the server.
 
 ## Live Demo
 
@@ -10,10 +10,11 @@ Try the deployed interactive sandbox:
 
 - **API:** https://live-auction-production-55d7b2bb.up.railway.app
 - **Swagger:** https://live-auction-production-55d7b2bb.up.railway.app/api/documentation
+- **Demo page (Pusher + Paymob):** https://live-auction-production-55d7b2bb.up.railway.app/demo/auction
 - **Demo bidder 1:** `demo1@auction.test` / `Demo@Auction2026!`
 - **Demo bidder 2:** `demo2@auction.test` / `Demo@Auction2026!`
 
-In Swagger, execute `POST /api/auth/login` with either demo account, copy the returned Sanctum token, click **Authorize**, and paste the token to try the protected endpoints. Use both accounts to join an auction and bid against each other. The sandbox contains demo-only data that may be changed by visitors or reset; it has no access to real business or payment data. The first request may take longer while the free service wakes up.
+On the demo page, log in with either demo account to join and bid; when Pusher is configured the price updates live without a refresh, and the top-up section opens the Paymob card iframe or redirects to the mobile-wallet flow. Until the owner adds Pusher/Paymob credentials in the host environment, the page shows a clear setup-required notice naming the missing variables, and neither live broadcasting nor a real Paymob transaction should be claimed. In Swagger, execute `POST /api/auth/login` with either demo account, copy the returned Sanctum token, click **Authorize**, and paste the token to try the protected endpoints. Use both accounts to join an auction and bid against each other. The sandbox contains demo-only data that may be changed by visitors or reset; it has no access to real business or payment data. The first request may take longer while the free service wakes up.
 
 ## Highlights
 
@@ -167,7 +168,7 @@ All Paymob variables are listed in `.env.example` without real values. Deposit a
 
 ### Paymob callback URL
 
-Configure Paymob's transaction processed callback to the current public HTTPS URL plus `/api/payments/webhook`. For local development, an ngrok tunnel can expose the local Laravel server for free callback testing; update the Paymob callback whenever the ngrok URL changes. For a deployed demo, use the deployment URL instead (for example the Railway domain) and do not depend on ngrok. The endpoint verifies Paymob's SHA-512 HMAC from the `hmac` query parameter, checks amount/currency/integration/order, and processes each completed transaction idempotently.
+Configure Paymob's **Transaction Processed Callback** to the current public HTTPS URL plus `/api/payments/webhook`, and the **Response Callback** to the same base URL plus `/demo/payment-return`. The response callback only brings the browser back; the signed processed callback (webhook) is what credits the wallet or marks an auction paid, and `GET /api/payments/{payment}` reports the recorded status to its owner. For local development, an ngrok tunnel can expose the local Laravel server for free callback testing; update the Paymob callback whenever the ngrok URL changes. For a deployed demo, use the deployment URL instead (for example the Railway domain) and do not depend on ngrok. The endpoint verifies Paymob's SHA-512 HMAC from the `hmac` query parameter, checks amount/currency/integration/order, and processes each completed transaction idempotently.
 
 ## Authentication
 
