@@ -1,5 +1,9 @@
 # Live Auction API
 
+[![Tests](https://github.com/Fekryelsherif/Live-Auction/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fekryelsherif/Live-Auction/actions/workflows/ci.yml)
+
+[Swagger](https://live-auction-production-55d7b2bb.up.railway.app/api/documentation) · [CI](https://github.com/Fekryelsherif/Live-Auction/actions/workflows/ci.yml)
+
 A REST API for running timed online auctions, built with Laravel. Users register, top up an internal wallet through the Paymob payment gateway, pay an entry fee to join an auction, and bid against each other in real time. When an auction ends, a scheduled command closes it, refunds the entry fees of the losing participants, and gives the winner a payment deadline to settle the remaining amount. If the winner does not pay in time, the auction is automatically reposted.
 
 The API is designed to be consumed by a separate web or mobile application. A small bundled demo page at `/demo/auction` exercises the same API end to end: demo login, join/bid with live Pusher price updates, and Paymob wallet top-up (card iframe or mobile-wallet redirect) with a return page that reads payment status from the server.
