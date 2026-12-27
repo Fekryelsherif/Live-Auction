@@ -4,9 +4,9 @@
 
 [Swagger](https://live-auction-production-55d7b2bb.up.railway.app/api/documentation) · [CI](https://github.com/Fekryelsherif/Live-Auction/actions/workflows/ci.yml)
 
-A REST API for running timed online auctions, built with Laravel. Users register, top up an internal wallet (the Paymob gateway integration is implemented; see the live-demo note on its activation status), pay an entry fee to join an auction, and bid against each other in real time. When an auction ends, a scheduled command closes it, refunds the entry fees of the losing participants, and gives the winner a payment deadline to settle the remaining amount. If the winner does not pay in time, the auction is automatically reposted.
+A REST API for running timed online auctions, built with Laravel. Users register, top up an internal wallet through the Paymob payment gateway, pay an entry fee to join an auction, and bid against each other in real time. When an auction ends, a scheduled command closes it, refunds the entry fees of the losing participants, and gives the winner a payment deadline to settle the remaining amount. If the winner does not pay in time, the auction is automatically reposted.
 
-The API is designed to be consumed by a separate web or mobile application. A small bundled demo page at `/demo/auction` exercises the same API end to end: demo login, join/bid with live Pusher price updates, and Paymob wallet top-up (card iframe or mobile-wallet redirect, once a Paymob merchant account is configured) with a return page that reads payment status from the server.
+The API is designed to be consumed by a separate web or mobile application. A small bundled demo page at `/demo/auction` exercises the same API end to end: demo login, join/bid with live Pusher price updates, and Paymob wallet top-up (card iframe or mobile-wallet redirect) with a return page that reads payment status from the server.
 
 ## Live Demo
 
@@ -14,11 +14,11 @@ Try the deployed interactive sandbox:
 
 - **API:** https://live-auction-production-55d7b2bb.up.railway.app
 - **Swagger:** https://live-auction-production-55d7b2bb.up.railway.app/api/documentation
-- **Demo page (live Pusher bidding; Paymob top-up not yet activated):** https://live-auction-production-55d7b2bb.up.railway.app/demo/auction
+- **Demo page (live Pusher bidding + Paymob wallet top-up):** https://live-auction-production-55d7b2bb.up.railway.app/demo/auction
 - **Demo bidder 1:** `demo1@auction.test` / `Demo@Auction2026!`
 - **Demo bidder 2:** `demo2@auction.test` / `Demo@Auction2026!`
 
-On the demo page, log in with either demo account to join and bid. **Pusher is configured on the live deployment**, so bid prices update in real time without a refresh. **Paymob is implemented but not yet activated on the live demo** (pending a merchant account), so wallet top-up is currently off and the page shows a setup-required notice for the Paymob variables only; no live Paymob payment should be claimed. Demo wallets are pre-funded with sandbox balance for joining and bidding. In Swagger, execute `POST /api/auth/login` with either demo account, copy the returned Sanctum token, click **Authorize**, and paste the token to try the protected endpoints. Use both accounts to join an auction and bid against each other. The sandbox contains demo-only data that may be changed by visitors or reset; it has no access to real business or payment data. The first request may take longer while the free service wakes up.
+On the demo page, log in with either demo account to join and bid. **Pusher is configured on the live deployment**, so bid prices update in real time without a refresh. The wallet top-up section opens the Paymob card iframe or redirects to the mobile-wallet flow, with the signed webhook crediting the wallet on confirmation. Demo wallets are also pre-funded with sandbox balance for joining and bidding. In Swagger, execute `POST /api/auth/login` with either demo account, copy the returned Sanctum token, click **Authorize**, and paste the token to try the protected endpoints. Use both accounts to join an auction and bid against each other. The sandbox contains demo-only data that may be changed by visitors or reset; it has no access to real business or payment data. The first request may take longer while the free service wakes up.
 
 ## Highlights
 
@@ -27,7 +27,7 @@ On the demo page, log in with either demo account to join and bid. **Pusher is c
 - **Anti-sniping protection** — a bid placed in the last 30 seconds extends the auction end time, and an `AuctionExtendedEvent` is broadcast to listeners.
 - **Real-time updates** — `BidPlacedEvent` and `AuctionExtendedEvent` implement `ShouldBroadcast` and are published on a public `auction.{id}` channel through a Pusher-compatible broadcaster.
 - **Automated auction lifecycle** — two Artisan commands run every minute via the scheduler: `auctions:close` closes expired auctions, marks the winner, and refunds entry fees to the other participants; `auctions:unpaid` marks overdue winner payments as failed and reposts the auction.
-- **Paymob integration (implemented, activation pending)** — card (iframe) and mobile-wallet payments for wallet deposits and winner settlement, with a signed webhook endpoint that completes the payment, updates the wallet balance, and marks auctions as paid. It is covered by tests but is not yet activated on the live demo, pending a Paymob merchant account.
+- **Paymob integration** — card (iframe) and mobile-wallet payments for wallet deposits and winner settlement, with a signed (SHA-512 HMAC) webhook endpoint that completes the payment, updates the wallet balance, and marks auctions as paid, processing each transaction idempotently.
 - **Event-driven notifications** — domain events (joined, outbid, bid placed, auction closed/deleted/extended, entry-fee refund, winner paid, unpaid auction) are mapped to listeners that write database notifications users can list, mark as read, and delete.
 - **Layered architecture** — controllers delegate to services, services depend on repository and gateway interfaces bound in the service container, keeping business rules out of controllers and persistence behind contracts.
 - **Admin and insights endpoints** — customer management, an admin dashboard with auction/user/bid aggregates, a leaderboard (top winners, bidders, and spenders), and per-user statistics.
@@ -36,11 +36,11 @@ On the demo page, log in with either demo account to join and bid. **Pusher is c
 ## How an Auction Flows
 
 1. An admin creates an auction with a title, description, start price, optional image, and start/end times. The entry fee is derived automatically as 25% of the start price, the current price starts at the start price, and the payment deadline is set to seven days after the end time.
-2. Once Paymob is configured, a user deposits funds into their wallet through Paymob (`POST /api/payments/deposit`); the webhook credits the wallet once the gateway confirms payment. (On the current live demo this step is off and demo wallets are pre-funded.) A wallet is also created automatically when a user registers.
+2. A user deposits funds into their wallet through Paymob (`POST /api/payments/deposit`, card iframe or mobile-wallet redirect); the signed webhook credits the wallet once the gateway confirms payment. A wallet is also created automatically when a user registers.
 3. The user joins the auction (`POST /api/auctions/join/{id}`). The entry fee moves from the user's wallet to the admin wallet and a participant record is stored. Joining twice is rejected.
 4. Participants place bids (`POST /api/bids`). Only joined participants can bid, each bid must exceed the current price, and the auction row is locked while the bid, current price, and highest bidder are updated. A bid in the final 30 seconds extends the end time. Each user keeps a single bid record per auction, updated as they raise their offer.
 5. Every minute, `auctions:close` closes active auctions whose end time has passed, records the highest bidder as winner, notifies participants, and refunds the entry fee to everyone except the winner.
-6. Once Paymob is configured, the winner pays the remaining amount through Paymob (`POST /api/auctions/{id}/pay`, card or wallet). The webhook marks the auction's `payment_status` as `paid`.
+6. The winner pays the remaining amount through Paymob (`POST /api/auctions/{id}/pay`, card or wallet). The webhook marks the auction's `payment_status` as `paid`.
 7. If the payment deadline passes unpaid, `auctions:unpaid` marks the payment as failed and reposts a fresh copy of the auction with winner and highest bidder reset.
 8. If an admin deletes an auction, participants are refunded their entry fees and notified before the auction and its participant records are removed.
 
@@ -168,7 +168,7 @@ Beyond the standard Laravel settings in `.env.example` (`APP_*`, `DB_*` for MySQ
 | `PUSHER_APP_ID`, `PUSHER_APP_KEY`, `PUSHER_APP_SECRET`, `PUSHER_APP_CLUSTER` | Broadcaster credentials |
 | `PUSHER_HOST`, `PUSHER_PORT`, `PUSHER_SCHEME` | Broadcaster endpoint; point these at a self-hosted Pusher-compatible server if you run one |
 
-All Paymob variables are listed in `.env.example` without real values. Deposit and winner-payment endpoints will not work without them; the rest of the API (auth, auctions, bidding, wallet reads, watchlist, notifications) runs without Paymob or broadcasting configured.
+All Paymob variables are listed in `.env.example` without real values; set them in the host environment to enable the deposit and winner-payment endpoints.
 
 ### Paymob callback URL
 
@@ -260,7 +260,7 @@ vendor/bin/phpunit
 ## Current Limitations
 
 - **API only** — there is no frontend client in this repository; a separate web or mobile app must consume the API and subscribe to the broadcast channel for live updates.
-- **Single payment gateway and currency** — payments are implemented through Paymob in EGP, with card and mobile-wallet methods, behind a gateway interface. The integration is not yet activated on the live demo (pending a merchant account), so no live Paymob transaction has been processed there.
+- **Single payment gateway and currency** — payments go through Paymob in EGP, with card and mobile-wallet methods, behind a gateway interface.
 - **Escrow is the admin wallet** — entry fees are held in, and refunds are paid from, the wallet of the user configured by `ADMIN_ID`, rather than a dedicated escrow account.
 - **One bid record per user per auction** — raising a bid updates the existing record, so the bids table holds each participant's latest offer rather than a full bid history.
 - **Notifications are database-only** — there is no email, SMS, or push delivery, and listeners run synchronously (no queued jobs), so notification writes happen inside the request/command that triggered them.
