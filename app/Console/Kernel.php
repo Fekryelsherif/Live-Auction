@@ -15,6 +15,7 @@ class Kernel extends ConsoleKernel
         // $schedule->command('inspire')->hourly();
         $schedule->command('auctions:close')->everyMinute()->withoutOverlapping();
         $schedule->command('auctions:unpaid')->everyMinute()->withoutOverlapping();
+        $schedule->command('auctions:refresh-demo')->daily()->withoutOverlapping();
     }
 
     /**

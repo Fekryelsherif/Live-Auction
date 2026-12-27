@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\DemoAuctionRefresher;
 use App\Services\Payments\PaymobConfiguration;
 use Illuminate\Http\Request;
+use Throwable;
 
 class DemoAuctionController extends Controller
 {
@@ -12,8 +14,15 @@ class DemoAuctionController extends Controller
      * updates, and Paymob wallet top-up. Only public values (Pusher key and
      * cluster) reach the browser; secrets stay on the server.
      */
-    public function __invoke(Request $request)
+    public function __invoke(Request $request, DemoAuctionRefresher $refresher)
     {
+        // Self-healing demo: revive seeded demo auctions if all expired,
+        // so the page never shows an empty list. Never break the page.
+        try {
+            $refresher->refreshIfNeeded();
+        } catch (Throwable) {
+        }
+
         $pusherMissing = [];
         foreach ([
             'PUSHER_APP_ID' => config('broadcasting.connections.pusher.app_id'),
